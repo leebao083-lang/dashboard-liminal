@@ -156,7 +156,11 @@ def get_dashboard_state_key(dashboard):
     next_data = dashboard.get("next", {})
     next_title = next_data.get("title", "")
     next_start = next_data.get("start", "")
-    return f"{current_date}|{current}|{next_title}|{next_start}"
+    progress = dashboard.get("progress", {})
+    completed = progress.get("completed", 0)
+    total = progress.get("total", 0)
+    value = progress.get("value", 0)
+    return f"{current_date}|{current}|{next_title}|{next_start}|{completed}|{total}|{value}"
 
 
 def main():
@@ -175,6 +179,7 @@ def main():
     RAINMETER_EXE = Path(r"C:\Program Files\Rainmeter\Rainmeter.exe")
     # Rainmeter identifies this loaded config by its folder name.
     RAINMETER_SKIN = r"ADHDDashboard"
+    RAINMETER_SKINS = (RAINMETER_SKIN, r"ADHDDashboard\DailyProgress")
 
     logging.basicConfig(
         filename=PROJECT_DIR / "dashboard_app.log",
@@ -189,15 +194,19 @@ def main():
         return
 
     def send_rm_cmd(args):
-        try:
-            subprocess.run(
-                [str(RAINMETER_EXE)] + args,
-                check=False,
-                timeout=5,
-                creationflags=subprocess.CREATE_NO_WINDOW,
-            )
-        except Exception:
-            logging.exception("Rainmeter command failed: %s", args)
+        # Existing callers pass the target skin as the final argument.
+        command_args = list(args[:-1])
+        for skin in RAINMETER_SKINS:
+            command = [str(RAINMETER_EXE)] + command_args + [skin]
+            try:
+                subprocess.run(
+                    command,
+                    check=False,
+                    timeout=5,
+                    creationflags=subprocess.CREATE_NO_WINDOW,
+                )
+            except Exception:
+                logging.exception("Rainmeter command failed for %s: %s", skin, command)
 
     # Lightweight local HTTP command server so the skin can tell the daemon to mark/unmark tasks
     # without spawning external processes. Listens only on localhost for safety.
@@ -291,6 +300,8 @@ def main():
                 # Also push PREVIOUS_EPOCH so the skin can compute overdue live without needing a full refresh.
                 prev_epoch = dashboard.get("previous", {}).get("start_epoch", 0)
                 send_rm_cmd(["!SetVariable", "PREVIOUS_EPOCH", str(prev_epoch), RAINMETER_SKIN])
+                current_epoch = dashboard.get("current", {}).get("start_epoch", 0)
+                send_rm_cmd(["!SetVariable", "CURRENT_EPOCH", str(current_epoch), RAINMETER_SKIN])
 
                 # Light update so Rainmeter picks up variable changes without full skin reload.
                 send_rm_cmd(["!Update", RAINMETER_SKIN])
@@ -299,9 +310,13 @@ def main():
             # Push button state only when it changes; repeated Rainmeter commands cause cursor lag.
             if can_done != last_can_done:
                 send_rm_cmd(["!SetVariable", "CAN_DONE", str(can_done), RAINMETER_SKIN])
+                send_rm_cmd(["!SetVariable", "DONE_ACTIVE_HIDDEN", str(1 - can_done), RAINMETER_SKIN])
+                send_rm_cmd(["!SetVariable", "DONE_DISABLED_HIDDEN", str(can_done), RAINMETER_SKIN])
                 last_can_done = can_done
             if can_undo != last_can_undo:
                 send_rm_cmd(["!SetVariable", "CAN_UNDO", str(can_undo), RAINMETER_SKIN])
+                send_rm_cmd(["!SetVariable", "UNDO_ACTIVE_HIDDEN", str(1 - can_undo), RAINMETER_SKIN])
+                send_rm_cmd(["!SetVariable", "UNDO_DISABLED_HIDDEN", str(can_undo), RAINMETER_SKIN])
                 last_can_undo = can_undo
 
             # If the whole state key changed (title changes etc), force a variable resend to catch
@@ -314,6 +329,18 @@ def main():
                 send_rm_cmd(["!SetVariable", "CURRENT", str(current_title), RAINMETER_SKIN])
                 prev_epoch = dashboard.get("previous", {}).get("start_epoch", 0)
                 send_rm_cmd(["!SetVariable", "PREVIOUS_EPOCH", str(prev_epoch), RAINMETER_SKIN])
+                current_epoch = dashboard.get("current", {}).get("start_epoch", 0)
+                send_rm_cmd(["!SetVariable", "CURRENT_EPOCH", str(current_epoch), RAINMETER_SKIN])
+
+                progress = dashboard.get("progress", {})
+                progress_value = int(progress.get("value", 0))
+                completed = int(progress.get("completed", 0))
+                total = int(progress.get("total", 0))
+                send_rm_cmd(["!SetVariable", "PROGRESS", str(progress_value), RAINMETER_SKIN])
+                send_rm_cmd(["!SetVariable", "PROGRESS_PERCENT", f"{progress_value}%", RAINMETER_SKIN])
+                send_rm_cmd(["!SetVariable", "COMPLETED", str(completed), RAINMETER_SKIN])
+                send_rm_cmd(["!SetVariable", "TOTAL", str(total), RAINMETER_SKIN])
+
                 if last_date is not None and current_date != last_date:
                     logging.info("Date changed: %s -> %s; refreshing Rainmeter skin", last_date, current_date)
                     send_rm_cmd(["!Refresh", RAINMETER_SKIN])
