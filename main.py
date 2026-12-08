@@ -15,6 +15,7 @@ from notification import NotificationService
 from status_lock import status_lock
 from task_manager import TaskManager
 from time_service import TimeService
+from task_session import TaskSessionManager
 
 PROJECT_DIR = Path(__file__).resolve().parent
 STATUS_PATH = PROJECT_DIR / "status.json"
@@ -23,6 +24,8 @@ LAST_TASK_PATH = PROJECT_DIR / "lasttask.txt"
 SOUND_DEBUG_PATH = PROJECT_DIR / "sound_debug.txt"
 START_SOUND_PATH = PROJECT_DIR / "sounds" / "start.wav"
 DAEMON_LOCK_PATH = PROJECT_DIR / "dashboard_daemon.lock"
+TASK_SESSION_STATE_PATH = PROJECT_DIR / "task_session_state.json"
+TASK_OVERLAY_PATH = PROJECT_DIR / "task_overlay.py"
 AUTO_DONE_TITLES = {
     "Đớp",
     "Ngáy",
@@ -273,6 +276,7 @@ def main():
             return None
 
     def refresh_loop():
+        session_manager = TaskSessionManager(str(TASK_SESSION_STATE_PATH))
         last_state_key = None
         last_sent_next_epoch = None
         last_date = None
@@ -280,6 +284,39 @@ def main():
         last_can_undo = None
         while not stop_event.is_set():
             dashboard = refresh_dashboard()
+
+            # Start preparation once for each current, unfinished task occurrence.
+            current_data = dashboard.get("current", {})
+            current_epoch = int(current_data.get("start_epoch", 0) or 0)
+            current_task_title = current_data.get("title", "")
+            can_start_session = bool(
+                dashboard.get("actions", {}).get("can_done", False)
+            )
+            if can_start_session and current_epoch > 0:
+                if session_manager.claim(current_epoch, current_task_title):
+                    try:
+                        subprocess.Popen(
+                            [
+                                sys.executable,
+                                str(TASK_OVERLAY_PATH),
+                                current_task_title,
+                                str(current_epoch),
+                            ],
+                            cwd=str(PROJECT_DIR),
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                        )
+                        logging.info(
+                            "Started Task Session preparation: %s (%s)",
+                            current_task_title,
+                            current_epoch,
+                        )
+                    except Exception:
+                        session_manager.release(current_epoch, current_task_title)
+                        logging.exception(
+                            "Could not start Task Session preparation: %s",
+                            current_task_title,
+                        )
+
             state_key = get_dashboard_state_key(dashboard)
             current_date = datetime.now().date().isoformat()
             delay = get_refresh_interval(dashboard)
