@@ -22,7 +22,7 @@ class TaskSessionManager:
         except (OSError, json.JSONDecodeError):
             state = {}
 
-        if state.get("_date") != self.today:
+        if not isinstance(state, dict) or state.get("_date") != self.today:
             return {"_date": self.today, "triggered": []}
 
         triggered = state.get("triggered", [])
@@ -35,6 +35,12 @@ class TaskSessionManager:
     def event_id(start_epoch, title):
         return f"{int(start_epoch)}::{title}"
 
+    def _ensure_today(self):
+        today = date.today().isoformat()
+        if today != self.today:
+            self.today = today
+            self.state = {"_date": today, "triggered": []}
+
     def _save(self):
         atomic_write(
             str(self.state_path),
@@ -43,6 +49,7 @@ class TaskSessionManager:
 
     def claim(self, start_epoch, title):
         """Persist the trigger before launching the overlay to prevent duplicates."""
+        self._ensure_today()
         event_id = self.event_id(start_epoch, title)
         if event_id in self.state["triggered"]:
             return False
@@ -53,6 +60,7 @@ class TaskSessionManager:
 
     def release(self, start_epoch, title):
         """Allow a retry if the overlay process could not be started."""
+        self._ensure_today()
         event_id = self.event_id(start_epoch, title)
         if event_id in self.state["triggered"]:
             self.state["triggered"].remove(event_id)
