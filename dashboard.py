@@ -1,3 +1,6 @@
+import sys
+from pathlib import Path
+
 from exporter import write_json, write_text
 
 # Số dòng TODO cố định trong dashboard.inc, để ADHDDashboard.ini luôn có
@@ -47,8 +50,18 @@ class DashboardWriter:
 
         # Place progress variables at the top so the skin can render the
         # progress bar first. Also provide a human-readable percent string.
+        python_exe = Path(sys.executable)
+        if python_exe.name.lower() == "python.exe":
+            pythonw_exe = python_exe.with_name("pythonw.exe")
+            if pythonw_exe.is_file():
+                python_exe = pythonw_exe
+
+        backend_dir = Path(__file__).resolve().parent
+
         lines = [
             "[Variables]",
+            f"PYTHON_EXE={python_exe}",
+            f"BACKEND_DIR={backend_dir}",
             f"PROGRESS={p['value']}",
             f"PROGRESS_PERCENT={p['value']}%",
             f"COMPLETED={p['completed']}",
@@ -76,11 +89,11 @@ class DashboardWriter:
             "DONE",
             done_enabled,
             {
-                "fill": "39,138,92,220",
-                "hover_fill": "48,160,108,245",
-                "border": "94,205,147,110",
-                "hover_border": "128,230,174,180",
-                "label": "238,255,246,255",
+                "fill": "92,185,196,235",
+                "hover_fill": "116,211,220,255",
+                "border": "122,211,218,130",
+                "hover_border": "154,231,236,190",
+                "label": "19,31,34,255",
                 "measure": "RunDone",
             },
         )
@@ -88,11 +101,11 @@ class DashboardWriter:
             "UNDO",
             undo_enabled,
             {
-                "fill": "102,64,72,185",
-                "hover_fill": "129,73,83,220",
-                "border": "196,112,123,85",
-                "hover_border": "226,139,151,150",
-                "label": "251,229,232,255",
+                "fill": "73,53,69,225",
+                "hover_fill": "96,70,91,245",
+                "border": "196,154,184,85",
+                "hover_border": "196,154,184,145",
+                "label": "248,242,249,255",
                 "measure": "RunUndo",
             },
         )
