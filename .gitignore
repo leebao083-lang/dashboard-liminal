@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Logs and backups
+*.log
+*.log.*
+*.bak
+
+# Runtime locks
+*.lock
+
+# Runtime state
+status.json
+stretchly_state.json
+lasttask.txt
+sound_debug.txt
