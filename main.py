@@ -27,14 +27,14 @@ DAEMON_LOCK_PATH = PROJECT_DIR / "dashboard_daemon.lock"
 TASK_SESSION_STATE_PATH = PROJECT_DIR / "task_session_state.json"
 TASK_OVERLAY_PATH = PROJECT_DIR / "task_overlay.py"
 AUTO_DONE_TITLES = {
-    "Đớp",
     "Ngáy",
+    "Đớp",
     "Đi học",
-    "Gym",
-    "BT Cô Hạnh + BT Cô Hiền",
-    "BT Cô Hiền + BT Cô Hạnh",
-    "Cô Hiền",
     "Cô Hạnh",
+    "BT Cô Hạnh + BT Cô Hiền",
+    "Đi Học ĐT",
+    "Gym",
+    "Cô Hiền",
     "Cô Quỳnh",
 }
 def configure_console_encoding():
