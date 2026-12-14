@@ -180,9 +180,17 @@ def main():
     import threading
 
     RAINMETER_EXE = Path(r"C:\Program Files\Rainmeter\Rainmeter.exe")
-    # Rainmeter identifies this loaded config by its folder name.
+    # Refresh/update every independently loaded skin that includes dashboard.inc.
     RAINMETER_SKIN = r"ADHDDashboard"
-    RAINMETER_SKINS = (RAINMETER_SKIN, r"ADHDDashboard\DailyProgress")
+    RAINMETER_SKINS = (
+        RAINMETER_SKIN,
+        r"ADHDDashboard\DailyProgress",
+        r"ADHDDashboard\CurrentTask",
+        r"ADHDDashboard\NextTask",
+        r"ADHDDashboard\TodoList",
+        r"ADHDDashboard\ProgressBar",
+        r"ADHDDashboard\DoneButton",
+    )
 
     logging.basicConfig(
         filename=PROJECT_DIR / "dashboard_app.log",
