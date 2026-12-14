@@ -13,7 +13,17 @@ PROJECT_DIR = Path(__file__).resolve().parent
 RAINMETER_EXE = Path(r"C:\Program Files\Rainmeter\Rainmeter.exe")
 WATCHDOG_LOCK = PROJECT_DIR / "rainmeter_watchdog.lock"
 MAIN_PY = PROJECT_DIR / "main.py"
-RAINMETER_SKIN = "ADHDDashboard"
+# Child skins are refreshed before the root skin so each one reads
+# the dashboard.inc generated immediately before this synchronization.
+RAINMETER_SKINS = (
+    r"ADHDDashboard\\CurrentTask",
+    r"ADHDDashboard\\NextTask",
+    r"ADHDDashboard\\TodoList",
+    r"ADHDDashboard\\ProgressBar",
+    r"ADHDDashboard\\DoneButton",
+    r"ADHDDashboard\\DailyProgress",
+    "ADHDDashboard",
+)
 CHECK_SECONDS = 120
 
 
@@ -29,17 +39,21 @@ def rainmeter_is_running():
 
 
 def sync_dashboard():
+    # Export fresh data first, then reload every skin that consumes dashboard.inc.
     subprocess.run(
         [sys.executable, str(MAIN_PY), "--refresh-once"],
         cwd=str(PROJECT_DIR),
         check=True,
         creationflags=subprocess.CREATE_NO_WINDOW,
     )
-    subprocess.run(
-        [str(RAINMETER_EXE), "!Refresh", RAINMETER_SKIN],
-        check=False,
-        creationflags=subprocess.CREATE_NO_WINDOW,
-    )
+    for skin in RAINMETER_SKINS:
+        subprocess.run(
+            [str(RAINMETER_EXE), "!Refresh", skin],
+            check=False,
+            timeout=10,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        logging.info("Requested Rainmeter refresh for %s", skin)
 
 
 def main():
