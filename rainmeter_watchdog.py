@@ -16,12 +16,12 @@ MAIN_PY = PROJECT_DIR / "main.py"
 # Child skins are refreshed before the root skin so each one reads
 # the dashboard.inc generated immediately before this synchronization.
 RAINMETER_SKINS = (
-    r"ADHDDashboard\\CurrentTask",
-    r"ADHDDashboard\\NextTask",
-    r"ADHDDashboard\\TodoList",
-    r"ADHDDashboard\\ProgressBar",
-    r"ADHDDashboard\\DoneButton",
-    r"ADHDDashboard\\DailyProgress",
+    r"ADHDDashboard\CurrentTask",
+    r"ADHDDashboard\NextTask",
+    r"ADHDDashboard\TodoList",
+    r"ADHDDashboard\ProgressBar",
+    r"ADHDDashboard\DoneButton",
+    r"ADHDDashboard\DailyProgress",
     "ADHDDashboard",
 )
 CHECK_SECONDS = 120
